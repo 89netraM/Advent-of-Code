@@ -83,6 +83,93 @@ public class Day6
 		return coordinates.TryGetValue(target, out var c) ? c : null;
 	}
 
+	[Part(3)]
+	public object Part3(string input)
+	{
+		var lights = Parse(input);
+		var target = 2026L;
+		var coordinates = new Dictionary<long, Vector2>
+		{
+			[1L] = new(47, 30),
+			[2L] = new(29, 59),
+			[3L] = new(56, 35),
+		};
+
+		BFS.Search(1L, c => lights[c], c => c == target, out var onePath);
+		var oneRing = coordinates[1L]
+			.NeighborsVonNeumann(onePath.Count())
+			.Where(n => coordinates[1L].ManhattanDistance(n) == onePath.Count())
+			.ToHashSet();
+		BFS.Search(2L, c => lights[c], c => c == target, out var twoPath);
+		var twoRing = coordinates[2L]
+			.NeighborsVonNeumann(twoPath.Count())
+			.Where(n => coordinates[2L].ManhattanDistance(n) == twoPath.Count())
+			.ToHashSet();
+		BFS.Search(3L, c => lights[c], c => c == target, out var threePath);
+		var threeRing = coordinates[3L]
+			.NeighborsVonNeumann(threePath.Count())
+			.Where(n => coordinates[3L].ManhattanDistance(n) == threePath.Count())
+			.ToHashSet();
+
+		var min = oneRing.Concat(twoRing.Concat(threeRing)).Aggregate((a, b) => a.MinParts(b));
+		var max = oneRing.Concat(twoRing.Concat(threeRing)).Aggregate((a, b) => a.MaxParts(b));
+		for (var y = min.Y; y <= max.Y; y++)
+		{
+			Console.Write("\e[40m");
+			for (var x = min.X; x <= max.X; x++)
+			{
+				var coord = new Vector2(x, y);
+				if (coord == coordinates[1L])
+				{
+					Console.Write("\e[31m11");
+				}
+				else if (coord == coordinates[2L])
+				{
+					Console.Write("\e[32m22");
+				}
+				else if (coord == coordinates[3L])
+				{
+					Console.Write("\e[97m33");
+				}
+				else if (oneRing.Contains(coord) && twoRing.Contains(coord) && threeRing.Contains(coord))
+				{
+					Console.Write("\e[6m\e[33mXX\e[25m");
+				}
+				else if (oneRing.Contains(coord) && twoRing.Contains(coord))
+				{
+					Console.Write("\e[31mA\e[32mB");
+				}
+				else if (twoRing.Contains(coord) && threeRing.Contains(coord))
+				{
+					Console.Write("\e[32mB\e[97mC");
+				}
+				else if (oneRing.Contains(coord) && threeRing.Contains(coord))
+				{
+					Console.Write("\e[31mA\e[97mC");
+				}
+				else if (oneRing.Contains(coord))
+				{
+					Console.Write("\e[31mAA");
+				}
+				else if (twoRing.Contains(coord))
+				{
+					Console.Write("\e[32mBB");
+				}
+				else if (threeRing.Contains(coord))
+				{
+					Console.Write("\e[97mCC");
+				}
+				else
+				{
+					Console.Write("  ");
+				}
+			}
+			Console.WriteLine("\e[0m");
+		}
+
+		return null;
+	}
+
 	private static Dictionary<long, HashSet<long>> Parse(string input)
 	{
 		var lights = input
