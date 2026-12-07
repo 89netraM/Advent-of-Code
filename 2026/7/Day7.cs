@@ -1,10 +1,11 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using System.Xml;
 using AoC.Library;
 using RegExtract;
 using static AoC.Library.Functional;
@@ -39,21 +40,55 @@ public partial class Day7
 			.Where(p => p.Item2.HasValue)
 			.ToDictionary(p => p.Key, p => p.Item2.Value);
 
-		using var plot = new ScottPlot.Plot();
-		var min = coordinates["SHOVEL"];
-		var max = coordinates["SHOVEL"];
+		using var zip = new ZipArchive(File.OpenWrite(Path.Join(GetDirectory(), "map.ggb")), ZipArchiveMode.Create);
+		var entry = zip.CreateEntry("geogebra.xml");
+		using var xml = XmlWriter.Create(entry.Open(FileAccess.Write));
+		var doc = new XmlDocument();
+		var geogebra = doc.CreateElement("geogebra");
+		geogebra.SetAttribute("format", "5.0");
+		geogebra.SetAttribute("version", "5.4.938.0");
+		geogebra.SetAttribute("app", "suite");
+		geogebra.SetAttribute("subApp", "graphing");
+		geogebra.SetAttribute("platform", "w");
+		geogebra.SetAttribute("id", Guid.NewGuid().ToString());
+		doc.AppendChild(geogebra);
+		var construction = doc.CreateElement("construction");
+		construction.SetAttribute("title", "Advent of Code 2026 Day 7 Part 2");
+		construction.SetAttribute("author", "Mårten Åsberg");
+		construction.SetAttribute("date", "2026-12-07");
+		geogebra.AppendChild(construction);
 		foreach (var (name, coord) in coordinates)
 		{
-			var text = plot.Add.Text(name, coord.X, coord.Y);
-			text.Alignment = ScottPlot.Alignment.MiddleCenter;
-			min = min.MinParts(coord);
-			max = max.MaxParts(coord);
+			var expression = doc.CreateElement("expression");
+			expression.SetAttribute("label", name);
+			expression.SetAttribute("exp", $"\"{name}\"");
+			construction.AppendChild(expression);
+
+			var element = doc.CreateElement("element");
+			element.SetAttribute("type", "text");
+			element.SetAttribute("label", name);
+			construction.AppendChild(element);
+
+			var show = doc.CreateElement("show");
+			show.SetAttribute("object", "true");
+			show.SetAttribute("label", "true");
+			show.SetAttribute("ev", "40");
+			element.AppendChild(show);
+
+			var objColor = doc.CreateElement("objColor");
+			objColor.SetAttribute("r", "28");
+			objColor.SetAttribute("g", "28");
+			objColor.SetAttribute("b", "31");
+			objColor.SetAttribute("alpha", "0");
+			element.AppendChild(objColor);
+
+			var startPoint = doc.CreateElement("startPoint");
+			startPoint.SetAttribute("x", coord.X.ToString());
+			startPoint.SetAttribute("y", coord.Y.ToString());
+			startPoint.SetAttribute("z", "1");
+			element.AppendChild(startPoint);
 		}
-		var width = max.X - min.X;
-		var height = max.Y - min.Y;
-		var (widthScale, heightScale) = width < height ? (width / (double)height, 1.0) : (1.0, height / (double)width);
-		const double maxSize = 1080;
-		plot.Save(Path.Join(GetDirectory(), "map.svg"), (int)(maxSize * widthScale), (int)(maxSize * heightScale));
+		doc.WriteTo(xml);
 
 		return null;
 	}
