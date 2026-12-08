@@ -18,7 +18,7 @@ public class Day8
 				word.Add(word[j]);
 			}
 		}
-		return new string([.. word.Skip((int)start - 1).Take((int)length)]);
+		return new string([.. word.Skip((int)start).Take((int)length)]);
 	}
 
 	[Part(2)]
@@ -26,19 +26,21 @@ public class Day8
 	{
 		var (seed, start, length) = Parse(input);
 		start += 100000000000000L;
-		return null;
+		return string.Create<(string seed, long start)>((int)length, (seed, start), (span, state) =>
+		{
+			for (var i = 0; i < span.Length; i++)
+			{
+				span[i] = state.seed[SeedIndex(seed.Length, i + state.start)];
+			}
+		});
 	}
 
 	private static (string, long, long) Parse(string input)
 	{
 		var lines = input.Lines();
-		return (
-			lines[0][6..],
-			long.Parse(lines[1][16..]),
-			long.Parse(lines[2][17..])
-		);
+		return (lines[0][6..], long.Parse(lines[1][16..]) - 1L, long.Parse(lines[2][17..]));
 	}
-	
+
 	// "Chunk index"
 	// abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
 	// 00000122333444455555666666777777788888888999999999AAAAAAAAAABBBBBBBBBBB
@@ -52,15 +54,36 @@ public class Day8
 	// PQ formeln!
 	// n = (-1 ± √(1 + 8s)) / 2
 	// chunkIndex(i) = (√(1 + 8 * i) - 1) / 2
-	private static long ChunkIndex(long i) => (long)((double.Sqrt(1.0d + 8.0d * i) + 1.0d) / 2.0d);
+	private static long ChunkIndex(int seedLength, long i) =>
+		i < seedLength ? 0L : (long)((double.Sqrt(1.0d + 8.0d * (i - seedLength)) + 1.0d) / 2.0d);
+
+	private static long IndexInChunk(int seedLength, long i)
+	{
+		if (i < seedLength)
+		{
+			return i;
+		}
+
+		var chunk = ChunkIndex(seedLength, i);
+		var nextChunkStart = (chunk * (chunk + 1)) / 2 + seedLength;
+		var chunkStart = ((chunk - 1) * (chunk)) / 2 + seedLength;
+		var chunkLength = nextChunkStart - chunkStart;
+		return chunkLength - (i - chunkStart) - 1;
+	}
+
+	private static long SourceIndex(int seedLength, long i) =>
+		i < seedLength ? i : ChunkIndex(seedLength, i) - 1 + IndexInChunk(seedLength, i);
+
+	private static int SeedIndex(int seedLength, long i) =>
+		i < seedLength ? (int)i : SeedIndex(seedLength, SourceIndex(seedLength, i));
 }
 // Origin of pass password word characters
 // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
-//    ^          ^                                                   ^    
+//    ^          ^                                                   ^
 // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
-//     ^          ^                                                 ^     
+//     ^          ^                                                 ^
 // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
-//  ^     ^        ^                                               ^      
+//  ^     ^        ^                                               ^
 
 // Origin
 // 00000122333444455555666666777777788888888999999999AAAAAAAAAABBBBBBBBBBB
