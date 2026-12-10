@@ -35,8 +35,8 @@ namespace AoC.Library
 		public static string ToMapString<T>(this IReadOnlyDictionary<Vector2, T> map, Func<T, char> charSelector, char empty = ' ')
 		{
 			var sb = new StringBuilder();
-			var min = map.Keys.Min();
-			var max = map.Keys.Max();
+			var min = map.Keys.Aggregate((a, b) => a.MinParts(b));
+			var max = map.Keys.Aggregate((a, b) => a.MaxParts(b));
 			for (long y = min.Y; y <= max.Y; y++)
 			{
 				for (long x = min.X; x <= max.X; x++)
